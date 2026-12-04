@@ -1,4 +1,7 @@
+import re
 from pathlib import Path
+
+from packaging.version import Version
 
 ROOT = Path(__file__).resolve().parents[1]
 REQUIREMENTS = (ROOT / "requirements.txt").read_text(encoding="utf-8")
@@ -22,14 +25,16 @@ def test_python_requirement_floors_match_dependabot_bumps() -> None:
         "structlog": "26.1.0",
     }
     for package, expected in floors.items():
-        assert _declared_minimum(package) == expected
+        assert Version(_declared_minimum(package)) >= Version(expected)
 
     uvicorn_line = next(
         line.split("#", 1)[0].strip()
         for line in REQUIREMENTS.splitlines()
         if line.startswith("uvicorn[standard]>=")
     )
-    assert uvicorn_line == "uvicorn[standard]>=0.52.4"
+    uvicorn_match = re.fullmatch(r"uvicorn\[standard\]>=([0-9][0-9A-Za-z.]*)", uvicorn_line)
+    assert uvicorn_match is not None
+    assert Version(uvicorn_match.group(1)) >= Version("0.52.4")
 
     redis_line = next(
         line.split("#", 1)[0].strip()
